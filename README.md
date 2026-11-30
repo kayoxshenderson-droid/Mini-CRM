@@ -114,4 +114,4 @@ Escolha uma opção: 2
 
 ## Licença
 
-Projeto sob licença MIT. Sinta-se livre para usar e modificar.
+Projeto sob a [Licença MIT](LICENSE). Sinta-se livre para usar e modificar.
