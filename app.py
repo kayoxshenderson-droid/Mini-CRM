@@ -21,18 +21,19 @@ def add_lead():
     if not stage:
         stage = "Novo"
 
-    # 4. Checa se o email ja existe na lista
-    leads = control.read_leads()
-    for lead in leads:
-        if lead["email"].lower() == email.lower():
-            print("Erro: Já existe um lead cadastrado com esse e-mail!")
-            return
+    # 4. Checa se o email ja existe no banco
+    if control.email_exists(email):
+        print("Erro: Já existe um lead cadastrado com esse e-mail!")
+        return
 
     # 5. Modela os dados em formato de dicionario
     novo_lead = model_lead(name, email, stage)
 
-    # 6. Salva no arquivo atraves do controller
-    control.create_lead(novo_lead)
+    # 6. Salva no banco atraves do controller
+    # (o UNIQUE do banco tambem protege contra duplicados)
+    if control.create_lead(novo_lead) is None:
+        print("Erro: Já existe um lead cadastrado com esse e-mail!")
+        return
     print(f"Sucesso: Lead '{name}' adicionado com sucesso!")
 
 def list_leads():
@@ -45,9 +46,9 @@ def list_leads():
     print("\n" + "=" * 60)
     print(f"## | {'Nome':<15} | {'E-mail':<22} | Etapa")
     print("-" * 60)
-    for i, lead in enumerate(leads):
-        stage = lead.get("stage", "Sem etapa")
-        print(f"{i:02d} | {lead['name']:<15} | {lead['email']:<22} | {stage}")
+    for lead in leads:
+        stage = lead.get("stage") or "Sem etapa"
+        print(f"{lead['id']:02d} | {lead['name'][:15]:<15} | {lead['email'][:22]:<22} | {stage}")
     print("=" * 60)
 
 def search_leads():
@@ -65,9 +66,9 @@ def search_leads():
     print("\n" + "=" * 60)
     print(f"## | {'Nome':<15} | {'E-mail':<22} | Etapa")
     print("-" * 60)
-    for i, lead in search_results:
-        stage = lead.get("stage", "Sem etapa")
-        print(f"{i:02d} | {lead['name']:<15} | {lead['email']:<22} | {stage}")
+    for lead in search_results:
+        stage = lead.get("stage") or "Sem etapa"
+        print(f"{lead['id']:02d} | {lead['name'][:15]:<15} | {lead['email'][:22]:<22} | {stage}")
     print("=" * 60)
 
 def export_leads():

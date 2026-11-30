@@ -12,7 +12,9 @@ Um sistema simples de gerenciamento de leads via linha de comando feito em Pytho
 - Visualização de toda a base em formato de tabela no terminal.
 - Busca rápida por nome ou endereço de e-mail.
 - Exportação da base de leads para arquivo CSV compatível com Excel e Google Sheets.
-- Armazenamento local em JSON, sem necessidade de banco de dados externo.
+- Armazenamento local em SQLite (`sqlite3`, nativo do Python), sem servidor de banco de dados.
+- E-mail único garantido pelo próprio banco (`UNIQUE COLLATE NOCASE`).
+- Migração automática dos leads de um `leads.json` antigo na primeira execução.
 
 ---
 
@@ -24,15 +26,13 @@ O código foi organizado seguindo a separação básica de responsabilidades (pa
 Mini-CRM/
 │
 ├── data/
-│   ├── leads.json         # Base de dados em JSON
+│   ├── leads.db           # Banco SQLite (criado automaticamente)
+│   ├── leads.json         # Base legada; importada uma vez e mantida como backup
 │   └── leads.csv          # Arquivo gerado ao exportar
 │
 ├── model.py               # Estrutura e padronização dos dados do lead
-├── control.py             # Lógica de persistência, leitura, busca e exportação
+├── control.py             # Persistência em SQLite, leitura, busca e exportação
 ├── app.py                 # Menu interativo e interface no terminal
-│
-├── control_completo.py    # Versão do controller com validações extras
-├── app_completo.py        # Versão do app com mensagens e tratamento de erros
 └── README.md              # Documentação do projeto
 ```
 
@@ -42,13 +42,13 @@ Mini-CRM/
 
 ### Requisitos
 - Python 3.10 ou superior instalado.
-- Apenas bibliotecas nativas do Python (`pathlib`, `json`, `csv`, `datetime`), sem necessidade de `pip install`.
+- Apenas bibliotecas nativas do Python (`sqlite3`, `pathlib`, `json`, `csv`, `datetime`), sem necessidade de `pip install`.
 
 ### Executando
 
 1. Clone o repositório ou baixe os arquivos:
    ```bash
-   git clone https://github.com/seu-usuario/Mini-CRM.git
+   git clone https://github.com/kayoxshenderson-droid/Mini-CRM.git
    cd Mini-CRM
    ```
 
@@ -56,7 +56,26 @@ Mini-CRM/
    ```bash
    python app.py
    ```
-   *(ou para rodar a versão com validações completas: `python app_completo.py`)*
+
+---
+
+## Banco de dados
+
+O arquivo `data/leads.db` é criado automaticamente na primeira execução, com a tabela:
+
+```sql
+CREATE TABLE leads (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    name    TEXT NOT NULL,
+    email   TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    stage   TEXT NOT NULL DEFAULT 'Novo',
+    created TEXT NOT NULL
+);
+```
+
+Se existir um `data/leads.json` da versão anterior e o banco estiver vazio, os leads são importados automaticamente (duplicados por e-mail são ignorados). O JSON não é apagado.
+
+Para inspecionar o banco: `sqlite3 data/leads.db "SELECT * FROM leads;"`
 
 ---
 
@@ -77,9 +96,9 @@ Escolha uma opção: 2
 ============================================================
 ## | Nome            | E-mail                 | Etapa
 ------------------------------------------------------------
-00 | Carlos Silva    | carlos@empresa.com     | Proposta
-01 | Mariana Souza   | mariana@startup.io     | Fechado
-02 | Roberto Lima    | roberto@tech.com       | Contato
+01 | Carlos Silva    | carlos@empresa.com     | Proposta
+02 | Mariana Souza   | mariana@startup.io     | Fechado
+03 | Roberto Lima    | roberto@tech.com       | Contato
 ============================================================
 ```
 
@@ -87,7 +106,6 @@ Escolha uma opção: 2
 
 ## Ideias de melhorias futuras
 
-- Adicionar persistência com SQLite.
 - Implementar edição e exclusão de contatos direto pelo menu.
 - Adicionar filtros por etapa do funil.
 - Criar uma interface web básica com Flask ou Streamlit.
