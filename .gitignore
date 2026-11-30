@@ -1,0 +1,7 @@
+data/leads.db
+data/leads.db-journal
+data/leads.csv
+__pycache__/
+*.pyc
+.idea/
+.venv/
